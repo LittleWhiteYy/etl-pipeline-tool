@@ -1,0 +1,14 @@
+# Python-generated files
+__pycache__/
+*.py[ocd]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# 本地数据库文件 && 生产环境变量
+*.db
+.env

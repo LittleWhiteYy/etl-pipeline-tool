@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多源报表自动清洗与合并工具</title>
+    <script src="https://tailwindcss.com"></script>
+    <script defer src="https://jsdelivr.net"></script>
+    <script src="./app.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen py-10 px-4">
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8" x-data="etlApp()">
+        <div class="flex items-center justify-between border-b pb-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">多源报表 ETL 清洗合并台</h1>
+                <p class="text-sm text-slate-500 mt-1">支持批量上传 CSV / Excel，自动标准化表头、去重并合并导出</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full" 
+                  :class="apiOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'"
+                  x-text="apiOnline ? '后端已连接' : '后端唤醒中...'">
+            </span>
+        </div>
+
+        <!-- 文件选择区 -->
+        <div class="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-500 transition">
+            <input type="file" multiple accept=".csv,.xlsx,.xls" @change="handleFiles($event)" class="hidden" id="fileInput">
+            <label for="fileInput" class="cursor-pointer block">
+                <p class="text-blue-600 font-medium">点击选择多个报表文件</p>
+                <p class="text-xs text-slate-400 mt-1">支持 .xlsx, .xls, .csv 格式</p>
+            </label>
+            <template x-if="files.length > 0">
+                <div class="mt-4 text-left bg-slate-50 p-3 rounded text-sm">
+                    <p class="font-semibold mb-1">已选文件 (<span x-text="files.length"></span> 个)：</p>
+                    <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+                        <template x-for="f in files" :key="f.name">
+                            <li x-text="f.name"></li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+        </div>
+
+        <!-- 执行按钮与错误提示 -->
+        <div class="mt-6 flex items-center gap-4">
+            <button @click="submitEtl()" 
+                    :disabled="loading || files.length === 0"
+                    class="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-medium px-6 py-2.5 rounded-lg transition">
+                <span x-text="loading ? '正在清洗合并...' : '开始清洗并下载结果'"></span>
+            </button>
+            <p x-show="errorMsg" x-text="errorMsg" class="text-sm text-red-600"></p>
+        </div>
+
+        <!-- 历史记录区 (来自后端 SQLite) -->
+        <div class="mt-10">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">最近处理记录 (SQLite)</h2>
+                <button @click="fetchHistory()" class="text-xs text-blue-600 hover:underline">刷新</button>
+            </div>
+            <div class="overflow-x-auto border rounded-lg">
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-50 text-slate-500">
+                        <tr>
+                            <th class="px-4 py-2 text-left">ID</th>
+                            <th class="px-4 py-2 text-left">合并文件数</th>
+                            <th class="px-4 py-2 text-left">清洗后总行数</th>
+                            <th class="px-4 py-2 text-left">处理时间</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <template x-for="item in history" :key="item.id">
+                            <tr>
+                                <td class="px-4 py-2" x-text="item.id"></td>
+                                <td class="px-4 py-2" x-text="item.file_count + ' 个'"></td>
+                                <td class="px-4 py-2 font-medium" x-text="item.total_rows + ' 行'"></td>
+                                <td class="px-4 py-2 text-slate-500" x-text="item.created_at"></td>
+                            </tr>
+                        </template>
+                        <tr x-show="history.length === 0">
+                            <td colspan="4" class="px-4 py-4 text-center text-slate-400">暂无记录</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
